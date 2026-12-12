@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#2563eb" />
+  <title>Wallet</title>
+  <link rel="stylesheet" href="css/app.css" />
+  <style>
+    /* Admin-only extensions — keep same tokens */
+    .admin-summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .admin-summary .card {
+      padding: 14px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--card);
+      box-shadow: var(--shadow-sm);
+      text-align: center;
+    }
+    .admin-summary .card span {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .admin-summary .card strong {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+    .admin-table-wrap {
+      overflow-x: auto;
+      margin-bottom: 22px;
+      border-radius: var(--radius-sm);
+      background: var(--card);
+      box-shadow: var(--shadow-sm);
+    }
+    .admin-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .admin-table th {
+      text-align: left;
+      padding: 11px 12px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .admin-table td {
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    .admin-table tr:last-child td { border-bottom: 0; }
+    .admin-table em {
+      font-style: normal;
+      font-size: 11px;
+      color: var(--blue);
+      font-weight: 600;
+    }
+    .admin-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .admin-actions button {
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--card);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background .15s, border-color .15s;
+    }
+    .admin-actions button:hover {
+      background: #f8fafc;
+      border-color: #cbd5e1;
+    }
+    .admin-actions button[data-act="credit"] { color: var(--success); }
+    .admin-actions button[data-act="debit"]  { color: var(--danger); }
+    .admin-actions button[data-act="status"] { color: #b45309; }
+
+    #adminModalBackdrop .modal-content {
+      max-width: 440px;
+    }
+    #adminModalBackdrop label {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    #adminModalBackdrop input {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--card);
+      font-size: 15px;
+    }
+    #adminModalBackdrop input:focus {
+      outline: none;
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(37,99,235,.15);
+    }
+    #adminModalBackdrop .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 18px;
+    }
+    #adminModalBackdrop .modal-actions button {
+      flex: 1;
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    #adminModalBackdrop #mOk,
+    #adminModalBackdrop #pOk {
+      background: var(--blue);
+      color: #fff;
+      border-color: var(--blue);
+    }
+    #adminModalBackdrop #mCancel,
+    #adminModalBackdrop #pCancel,
+    #adminModalBackdrop #hClose {
+      background: var(--card);
+      border-color: var(--border);
+      color: var(--text);
+    }
+    #adminModalBackdrop table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+    #adminModalBackdrop th,
+    #adminModalBackdrop td {
+      padding: 8px 6px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    #adminModalBackdrop th {
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .admin-badge {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #eff6ff;
+      color: var(--blue);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .02em;
+    }
+
+    @media (max-width: 520px) {
+      .admin-summary { grid-template-columns: 1fr; }
+      .admin-actions { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========== AUTH ========== -->
+  <div id="login" class="page page--auth">
+    <div class="auth-card">
+      <h1 class="auth-title">Wallet</h1>
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab is-active" data-auth-tab="login" aria-selected="true">Log Masuk</button>
+        <button type="button" class="auth-tab" data-auth-tab="register" aria-selected="false">Daftar</button>
+      </div>
+
+      <form id="loginForm" class="auth-form" autocomplete="on">
+        <label>
+          Mobile / Email
+          <input name="identity" type="text" placeholder="0171234567 atau email" required autocomplete="username" />
+        </label>
+        <label>
+          Password
+          <input name="password" type="password" placeholder="••••••••" required autocomplete="current-password" />
+        </label>
+        <p id="loginError" class="form-error" hidden></p>
+        <button type="submit" class="btn btn--primary btn--block">Log Masuk</button>
+      </form>
+
+      <form id="registerForm" class="auth-form" hidden autocomplete="on">
+        <label>
+          Nama
+          <input name="name" type="text" placeholder="Nama penuh" required autocomplete="name" />
+        </label>
+        <label>
+          Mobile
+          <input name="mobile" type="tel" placeholder="0171234567" required autocomplete="tel" />
+        </label>
+        <label>
+          Email
+          <input name="email" type="email" placeholder="nama@email.com" required autocomplete="email" />
+        </label>
+        <label>
+          Password (min 8)
+          <input name="password" type="password" placeholder="••••••••" required minlength="8" autocomplete="new-password" />
+        </label>
+        <p id="registerError" class="form-error" hidden></p>
+        <button type="submit" class="btn btn--primary btn--block">Daftar</button>
+      </form>
+
+      <p class="auth-hint">
+        Demo user: <strong>0171234567</strong> / <strong>demo1234</strong><br />
+        Admin: <strong>0100000000</strong> / <strong>admin123</strong>
+      </p>
+    </div>
+  </div>
+
+  <!-- ========== APP SHELL ========== -->
+  <div id="appShell" hidden>
+
+    <!-- HOME -->
+    <main class="page" data-page="home">
+      <div id="home-banner" class="banner">
+        Hello, <span id="userNameDisplay">there</span>
+      </div>
+
+      <div id="home-balance" class="wallet-card">
+        <p class="label">Baki Semasa</p>
+        <h1 id="balanceDisplay">RM 0.00</h1>
+      </div>
+
+      <div id="home-quick-actions" class="quick-actions">
+        <button type="button" id="btnOpenCredit" class="btn btn--primary">+ Credit</button>
+        <button type="button" id="btnOpenDebit" class="btn btn--outline">− Debit</button>
+      </div>
+
+      <div id="home-profile-summary" class="profile-summary">
+        <p>Mobile: <strong id="summaryMobile">—</strong></p>
+        <p>Email: <strong id="summaryEmail">—</strong></p>
+        <p>Bank: <span id="summaryBank">Not set</span></p>
+      </div>
+
+      <section id="home-recent-transactions" class="tx-section">
+        <h3>Transaksi Terkini</h3>
+        <ul id="txList" class="tx-list"></ul>
+        <p id="txEmptyState" class="empty-state" hidden>Tiada transaksi lagi.</p>
+      </section>
+    </main>
+
+    <!-- HISTORY -->
+    <main class="page" data-page="history" hidden>
+      <h2>Sejarah Transaksi</h2>
+      <ul id="fullTxList" class="tx-list"></ul>
+      <p id="fullTxEmptyState" class="empty-state" hidden>Tiada transaksi.</p>
+    </main>
+
+    <!-- PROFILE -->
+    <main class="page" data-page="profile" hidden>
+      <h2>Profil</h2>
+
+      <div class="profile-section">
+        <h3>Nama</h3>
+        <form id="profileNameForm" class="auth-form">
+          <label>Nama penuh
+            <input name="name" type="text" required />
+          </label>
+          <p id="nameSuccess" class="form-success" hidden>Nama dikemas kini.</p>
+          <p id="nameError" class="form-error" hidden></p>
+          <button type="submit" class="btn btn--primary btn--block">Simpan Nama</button>
+        </form>
+      </div>
+
+      <div class="profile-section">
+        <h3>Email</h3>
+        <form id="profileEmailForm" class="auth-form">
+          <label>Email
+            <input name="email" type="email" required />
+          </label>
+          <p id="emailSuccess" class="form-success" hidden>Email dikemas kini.</p>
+          <p id="emailError" class="form-error" hidden></p>
+          <button type="submit" class="btn btn--primary btn--block">Simpan Email</button>
+        </form>
+      </div>
+
+      <div class="profile-section">
+        <h3>Bank</h3>
+        <form id="profileBankForm" class="auth-form">
+          <label>Nama Bank
+            <input name="bankName" type="text" placeholder="Maybank" />
+          </label>
+          <label>No. Akaun
+            <input name="bankAccountNumber" type="text" placeholder="4821" />
+          </label>
+          <p id="bankSuccess" class="form-success" hidden>Maklumat bank dikemas kini.</p>
+          <p id="bankError" class="form-error" hidden></p>
+          <button type="submit" class="btn btn--primary btn--block">Simpan Bank</button>
+        </form>
+      </div>
+
+      <div class="profile-section">
+        <h3>Mobile</h3>
+        <form id="profileMobileForm" class="auth-form">
+          <label>Nombor Telefon
+            <input name="mobile" type="tel" required />
+          </label>
+          <p id="mobileSuccess" class="form-success" hidden>Mobile dikemas kini.</p>
+          <p id="mobileError" class="form-error" hidden></p>
+          <button type="submit" class="btn btn--primary btn--block">Simpan Mobile</button>
+        </form>
+      </div>
+
+      <div class="profile-section">
+        <h3>Tukar Password</h3>
+        <form id="profilePasswordForm" class="auth-form">
+          <label>Password Semasa
+            <input name="password" type="password" required autocomplete="current-password" />
+          </label>
+          <label>Password Baru
+            <input name="newPassword" type="password" required minlength="8" autocomplete="new-password" />
+          </label>
+          <label>Sahkan Password Baru
+            <input name="confirmPassword" type="password" required minlength="8" autocomplete="new-password" />
+          </label>
+          <p id="passwordSuccess" class="form-success" hidden>Password berjaya ditukar.</p>
+          <p id="passwordError" class="form-error" hidden></p>
+          <button type="submit" class="btn btn--primary btn--block">Tukar Password</button>
+        </form>
+      </div>
+    </main>
+
+    <!-- SETTINGS -->
+    <main class="page" data-page="settings" hidden>
+      <h2>Tetapan</h2>
+      <p class="hint">Tunjuk / sembunyi panel di halaman Home.</p>
+      <div id="panelPrefsToggles" class="toggle-list"></div>
+
+      <hr class="divider" />
+
+      <button type="button" id="btnResetDemo" class="btn btn--danger btn--block">Reset Demo Data</button>
+      <button type="button" id="btnLogout" class="btn btn--outline btn--block">Log Keluar</button>
+    </main>
+
+    <!-- ADMIN -->
+    <main class="page" data-page="admin" hidden>
+
+      <!-- Admin identity bar -->
+      <div class="profile-summary" style="margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;">
+        <div>
+          <p style="margin:0 0 2px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);">Logged in as</p>
+          <p style="margin:0;font-size:16px;font-weight:700;color:var(--text);">
+            <span id="adminNameDisplay">System Admin</span>
+            <span class="admin-badge">ADMIN</span>
+          </p>
+        </div>
+        <div style="text-align:right;">
+          <p style="margin:0;font-size:13px;color:var(--muted);" id="adminMobileDisplay">0100000000</p>
+        </div>
+      </div>
+
+      <!-- Summary cards -->
+      <div id="adminSummaryCards" class="admin-summary">
+        <div class="card"><span>Jumlah Pengguna</span><strong>—</strong></div>
+        <div class="card"><span>Aktif</span><strong>—</strong></div>
+        <div class="card"><span>Baki Keseluruhan</span><strong>—</strong></div>
+      </div>
+
+      <!-- Users section -->
+      <section style="margin-bottom:22px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+          <h3 style="margin:0;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);">Pengguna</h3>
+        </div>
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Nama</th>
+                <th>Mobile</th>
+                <th>Baki</th>
+                <th>Status</th>
+                <th>Tindakan</th>
+              </tr>
+            </thead>
+            <tbody id="adminUserTableBody">
+              <tr>
+                <td colspan="5" style="text-align:center;color:var(--muted);padding:22px 12px;">Memuatkan pengguna…</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- All transactions section -->
+      <section>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+          <h3 style="margin:0;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);">Semua Transaksi</h3>
+        </div>
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Masa</th>
+                <th>Pengguna</th>
+                <th>Jenis</th>
+                <th>Jumlah</th>
+                <th>Nota</th>
+                <th>Oleh</th>
+              </tr>
+            </thead>
+            <tbody id="adminTxnTableBody">
+              <tr>
+                <td colspan="6" style="text-align:center;color:var(--muted);padding:22px 12px;">Memuatkan transaksi…</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- BOTTOM NAV -->
+    <nav class="bottom-nav" aria-label="Main">
+      <a href="#home" class="nav-item is-active" data-route="home">Home</a>
+      <a href="#history" class="nav-item" data-route="history">History</a>
+      <a href="#profile" class="nav-item" data-route="profile">Profile</a>
+      <a href="#settings" class="nav-item" data-route="settings">Settings</a>
+      <a href="#admin" class="nav-item" data-route="admin" id="navAdmin" hidden>Admin</a>
+    </nav>
+  </div>
+
+  <!-- TX MODAL (user) -->
+  <div id="txModal" class="modal" hidden>
+    <div class="modal-content">
+      <h3 id="txModalTitle">Add Credit</h3>
+      <form id="txForm" class="auth-form">
+        <label>
+          Jumlah (RM)
+          <input name="amount" type="number" step="0.01" min="0.01" placeholder="0.00" required />
+        </label>
+        <label>
+          Nota
+          <input name="note" type="text" placeholder="contoh: gaji / belanja" />
+        </label>
+        <p id="txError" class="form-error" hidden></p>
+        <div class="modal-actions">
+          <button type="submit" class="btn btn--primary">Simpan</button>
+          <button type="button" id="btnCloseTxModal" class="btn btn--outline">Batal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ADMIN MODAL -->
+  <div id="adminModalBackdrop" class="modal" hidden>
+    <div class="modal-content">
+      <h3 id="adminModalTitle">Modal</h3>
+      <div id="adminModalBody"></div>
+    </div>
+  </div>
+
+  <script src="js/mockapi.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>
